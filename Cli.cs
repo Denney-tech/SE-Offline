@@ -500,14 +500,16 @@ namespace SEOffline
             public bool NoMods;
             public List<string> Rocks = new List<string>();
 
+            /// <summary>Their value is the next word, unless that is an option itself: a grid may be named "-- Base --".</summary>
+            private static readonly string[] WithValue = { "--world", "--out", "--main", "--radius" };
+
             /// <summary>Null for an option that isn't known or lacks its value.</summary>
             public static Options Parse(string[] a)
             {
                 var o = new Options();
                 for (int i = 0; i < a.Length; i++)
                 {
-                    if ((a[i] == "--world" || a[i] == "--out" || a[i] == "--main" || a[i] == "--radius")
-                        && (i + 1 >= a.Length || a[i + 1].StartsWith("--")))
+                    if (WithValue.Contains(a[i]) && (i + 1 >= a.Length || WithValue.Contains(a[i + 1]) || a[i + 1] == "--no-mods" || a[i + 1] == "--rocks"))
                     {
                         Console.Error.WriteLine("error: " + a[i] + " wants a value");
                         return null;
