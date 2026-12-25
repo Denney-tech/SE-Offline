@@ -1,0 +1,13 @@
+bin/
+obj/
+*.user
+# extracted game or mod assets: never published (README, License)
+models.bin
+models.json
+character.bin
+character.json
+poses.bin
+*.mwm
+*.dds
+*.vx2
+*.dll

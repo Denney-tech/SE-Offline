@@ -1,0 +1,30 @@
+<Project>
+  <!-- the installed game's assemblies: SE_BIN64 (or the property SEBin64) when the game lives elsewhere -->
+  <PropertyGroup>
+    <SEBin64 Condition="'$(SEBin64)' == ''">$(SE_BIN64)</SEBin64>
+    <SEBin64 Condition="'$(SEBin64)' == ''">C:\Program Files (x86)\Steam\steamapps\common\SpaceEngineers\Bin64</SEBin64>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="$(SEBin64)\Sandbox.Common.dll" Private="false" />
+    <Reference Include="$(SEBin64)\Sandbox.Game.dll" Private="false" />
+    <Reference Include="$(SEBin64)\Sandbox.Graphics.dll" Private="false" />
+    <Reference Include="$(SEBin64)\SpaceEngineers.Game.dll" Private="false" />
+    <Reference Include="$(SEBin64)\SpaceEngineers.ObjectBuilders.dll" Private="false" />
+    <Reference Include="$(SEBin64)\VRage.dll" Private="false" />
+    <Reference Include="$(SEBin64)\VRage.Game.dll" Private="false" />
+    <Reference Include="$(SEBin64)\VRage.Library.dll" Private="false" />
+    <Reference Include="$(SEBin64)\VRage.Math.dll" Private="false" />
+    <Reference Include="$(SEBin64)\Steamworks.NET.dll" Private="false" />
+    <Reference Include="$(SEBin64)\VRage.NativeWrapper.dll" Private="false" />
+    <Reference Include="$(SEBin64)\HavokWrapper.dll" Private="false" />
+    <Reference Include="$(SEBin64)\VRage.Render.dll" Private="false" />
+    <Reference Include="$(SEBin64)\VRage.Input.dll" Private="false" />
+    <Reference Include="$(SEBin64)\VRage.Platform.Windows.dll" Private="false" />
+    <Reference Include="$(SEBin64)\VRage.Scripting.dll" Private="false" />
+    <Reference Include="$(SEBin64)\ProtoBuf.Net.Core.dll" Private="false" />
+    <Reference Include="$(SEBin64)\ProtoBuf.Net.dll" Private="false" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Space Engineers' own code headless, as a library: for SEOffline.exe and for any .NET Framework 4.8 x64 program or test
+       that wants the game in its own process (Headless.cs says how). The installed game's assemblies are referenced, never
+       copied, and resolved from Bin64 at runtime. -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>SEOffline.Engine</AssemblyName>
+    <RootNamespace>SEOffline</RootNamespace>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+  <Import Project="..\Game.props" />
+</Project>
