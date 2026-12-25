@@ -69,12 +69,12 @@ namespace SEOffline
                 MyEntities.Add(g, true);
         }
 
-        /// <summary>The scene emptied again.</summary>
-        public static void Leave(List<MyCubeGrid> grids)
+        /// <summary>The scene emptied again; how many grids the game failed to close.</summary>
+        public static int Leave(List<MyCubeGrid> grids)
         {
-            foreach (var g in grids)
-                Close(g);
+            int left = grids.Count(g => !Close(g));
             MyEntities.DeleteRememberedEntities();
+            return left;
         }
 
         /// <summary>One block alone on a live grid of its size, at the origin facing Forward, up Up.</summary>
@@ -91,10 +91,19 @@ namespace SEOffline
             return grid;
         }
 
-        public static void Close(MyCubeGrid grid)
+        /// <returns>Whether the game closed it.</returns>
+        public static bool Close(MyCubeGrid grid)
         {
-            try { grid.Close(); }
-            catch (Exception e) { if (Engine.Trace) Console.Error.WriteLine("close: " + e); }
+            try
+            {
+                grid.Close();
+                return true;
+            }
+            catch (Exception e)
+            {
+                if (Engine.Trace) Console.Error.WriteLine("close: " + e);
+                return false;
+            }
         }
 
         /// <summary>Every public block, each alone on a grid: which ones the headless game can't bring up, by where.</summary>
@@ -152,8 +161,10 @@ namespace SEOffline
                     bad++;
                 }
             }
-            Leave(grids);
-            return bad == 0 ? 0 : 3;
+            int left = Leave(grids);
+            if (left > 0)
+                Console.Error.WriteLine("{0} of {1} grids couldn't be closed again", left, grids.Count);
+            return bad + left == 0 ? 0 : 3;
         }
     }
 }
