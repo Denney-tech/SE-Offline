@@ -519,7 +519,14 @@ namespace SEOffline
                         case "--world": o.World = a[++i]; break;
                         case "--out": o.Out = a[++i]; break;
                         case "--main": o.Main = a[++i]; break;
-                        case "--radius": o.Radius = double.Parse(a[++i], System.Globalization.CultureInfo.InvariantCulture); break;
+                        case "--radius":
+                            if (!double.TryParse(a[++i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out o.Radius)
+                                || !(o.Radius >= 0))                      // (NaN too)
+                            {
+                                Console.Error.WriteLine("error: --radius wants metres, got " + a[i]);
+                                return null;
+                            }
+                            break;
                         case "--no-mods": o.NoMods = true; break;
                         case "--rocks":
                             while (i + 1 < a.Length && !a[i + 1].StartsWith("--"))
