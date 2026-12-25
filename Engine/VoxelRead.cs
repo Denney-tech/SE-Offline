@@ -80,8 +80,9 @@ namespace SEOffline
             }
             var span = region == null ? storage.Size : new Vector3I(region[3]);
             var first = region == null ? Vector3I.Zero : new Vector3I(region[0] >> lod, region[1] >> lod, region[2] >> lod);
-            var voxels = Vector3I.Max(span + ((1 << lod) - 1) >> lod, Vector3I.One);          // a part voxel counts
-            var end = first + voxels - 1;
+            var origin = region == null ? Vector3I.Zero : new Vector3I(region[0], region[1], region[2]);
+            var end = origin + span - 1 >> lod;                                               // the voxel its last metre is in
+            var voxels = end - first + 1;
             var cells = (voxels + (Chunk - 1)) / Chunk;                                       // the last ones may be smaller
             if (region != null)
                 Console.WriteLine("region: {0} m cube at ({1}, {2}, {3})", region[3], region[0], region[1], region[2]);
