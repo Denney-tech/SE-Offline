@@ -195,6 +195,8 @@ namespace SEOffline
                     else
                         models.Add(args[i]);
                 }
+                if (models.Count == 0)
+                    return Usage();
                 if (!StartEngine(null, true, modDirs))
                     return 1;
                 return BotModelCheck.Run(args[1], args[2], models);
@@ -392,7 +394,7 @@ namespace SEOffline
                     else if (args[i] == "--probe" && i + 1 < args.Length)
                         VoxelRead.Probes.Add(args[++i]);
                     else if (args[i] == "--surface" && i + 3 < args.Length)
-                        VoxelRead.SurfacePoints.Add(new VRageMath.Vector3(float.Parse(args[++i]), float.Parse(args[++i]), float.Parse(args[++i])));
+                        VoxelRead.SurfacePoints.Add(new VRageMath.Vector3(Metres(args[++i]), Metres(args[++i]), Metres(args[++i])));
                     else if (args[i] == "--slice" && i + 3 < args.Length)
                     {
                         // OUT.png AXIS(x|y|z) AT(metres): a cross-section image instead of the full read
@@ -432,6 +434,8 @@ namespace SEOffline
                 return Flatten.Run(args[1], args[2], material);
             }
             var opts = Options.Parse(args.Skip(1).ToArray());
+            if (opts == null)
+                return Usage();
             switch (args[0])
             {
                 case "list": return opts.World == null ? Usage() : List(opts);
@@ -496,11 +500,18 @@ namespace SEOffline
             public bool NoMods;
             public List<string> Rocks = new List<string>();
 
+            /// <summary>Null for an option that isn't known or lacks its value.</summary>
             public static Options Parse(string[] a)
             {
                 var o = new Options();
                 for (int i = 0; i < a.Length; i++)
                 {
+                    if ((a[i] == "--world" || a[i] == "--out" || a[i] == "--main" || a[i] == "--radius")
+                        && (i + 1 >= a.Length || a[i + 1].StartsWith("--")))
+                    {
+                        Console.Error.WriteLine("error: " + a[i] + " wants a value");
+                        return null;
+                    }
                     switch (a[i])
                     {
                         case "--world": o.World = a[++i]; break;
@@ -512,11 +523,24 @@ namespace SEOffline
                             while (i + 1 < a.Length && !a[i + 1].StartsWith("--"))
                                 o.Rocks.Add(a[++i]);
                             break;
-                        default: throw new ArgumentException("unknown option " + a[i]);
+                        default:
+                            Console.Error.WriteLine("error: unknown option " + a[i]);
+                            return null;
                     }
                 }
                 return o;
             }
+        }
+
+        private static float Metres(string s) => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>A file written whole beside its place, then put there: an interrupted write leaves the old one.</summary>
+        private static void Put(string temporary, string path)
+        {
+            if (File.Exists(path))
+                File.Replace(temporary, path, null);
+            else
+                File.Move(temporary, path);
         }
 
         private static string LogDir => Path.Combine(Path.GetTempPath(), "SEOffline");
@@ -644,10 +668,12 @@ namespace SEOffline
             });
             var data = baker.Save();
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(o.Out)));
-            File.WriteAllBytes(o.Out, data);
             string name = Path.GetFileNameWithoutExtension(o.Out);
             string manifestPath = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(o.Out)), name + ".manifest.xml");
-            File.WriteAllText(manifestPath, baker.Manifest(name, data.Length));
+            File.WriteAllBytes(o.Out + ".tmp", data);
+            File.WriteAllText(manifestPath + ".tmp", baker.Manifest(name, data.Length));
+            Put(o.Out + ".tmp", o.Out);
+            Put(manifestPath + ".tmp", manifestPath);
             Console.WriteLine("baked {0} chunks in {1:F1} s -> {2} ({3} KB) + {4}", chunks, sw.Elapsed.TotalSeconds, o.Out, data.Length / 1024, Path.GetFileName(manifestPath));
 
             return Verify(baker, world, o) ? 0 : 3;
@@ -773,7 +799,7 @@ namespace SEOffline
             string V3(Vector3 v) => "{\"X\": " + F(v.X) + ", \"Y\": " + F(v.Y) + ", \"Z\": " + F(v.Z) + "}";
             string V3I(Vector3I v) => "{\"X\": " + v.X + ", \"Y\": " + v.Y + ", \"Z\": " + v.Z + "}";
             string B(bool b) => b ? "true" : "false";
-            string S(string s) => "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+            string S(string s) => JsonText.Str(s);
 
             var sb = new System.Text.StringBuilder("{");
             int n = 0;

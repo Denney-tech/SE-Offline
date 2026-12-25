@@ -24,6 +24,8 @@ namespace SEOffline
         /// </summary>
         public static int PbToXml(string input, string output)
         {
+            input = System.IO.Path.GetFullPath(input);            // (the game's file system takes full paths only)
+            output = System.IO.Path.GetFullPath(output);
             MyObjectBuilder_Base ob = TryPb<MyObjectBuilder_Definitions>(input)
                 ?? TryPb<MyObjectBuilder_Sector>(input)
                 ?? (MyObjectBuilder_Base)TryPb<MyObjectBuilder_Checkpoint>(input);

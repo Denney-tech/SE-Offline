@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Security;
 using System.Text;
 using Sandbox.Engine.Voxels;
 using VRage.Voxels;
@@ -247,7 +248,7 @@ namespace SEOffline
             var center = Center;
             var sb = new StringBuilder();
             sb.Append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<BakeManifest>\n");
-            sb.Append("  <Name>").Append(name).Append("</Name>\n");
+            sb.Append("  <Name>").Append(SecurityElement.Escape(name)).Append("</Name>\n");
             sb.Append("  <Size>").Append(Size).Append("</Size>\n");
             sb.AppendFormat(c, "  <Corner x=\"{0:R}\" y=\"{1:R}\" z=\"{2:R}\" />\n", Corner.X, Corner.Y, Corner.Z);
             sb.AppendFormat(c, "  <Center x=\"{0:R}\" y=\"{1:R}\" z=\"{2:R}\" />\n", center.X, center.Y, center.Z);
@@ -256,7 +257,7 @@ namespace SEOffline
             {
                 var t = s.World.Translation;
                 sb.AppendFormat(c, "    <Source Name=\"{0}\" Size=\"{1}\" Aligned=\"{2}\" CenterX=\"{3:R}\" CenterY=\"{4:R}\" CenterZ=\"{5:R}\" />\n",
-                    s.Info.StorageName, s.Size.X, s.Aligned ? "true" : "false", t.X, t.Y, t.Z);
+                    SecurityElement.Escape(s.Info.StorageName), s.Size.X, s.Aligned ? "true" : "false", t.X, t.Y, t.Z);
             }
             sb.Append("  </Sources>\n</BakeManifest>\n");
             return sb.ToString();

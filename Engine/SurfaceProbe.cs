@@ -15,14 +15,16 @@ namespace SEOffline
     /// </summary>
     public static class SurfaceProbe
     {
-        public static void Run(MyStorageBase storage, List<Vector3> points)
+        /// <summary>False when the storage is no planet, or a question failed.</summary>
+        public static bool Run(MyStorageBase storage, List<Vector3> points)
         {
             var provider = storage.DataProvider as MyPlanetStorageProvider;
             if (provider == null)
             {
                 Console.Error.WriteLine("error: --surface needs a planet storage");
-                return;
+                return false;
             }
+            bool ok = true;
             var centre = new Vector3(provider.StorageSize.X * 0.5f);
             foreach (var point in points)
             {
@@ -47,6 +49,7 @@ namespace SEOffline
                 }
                 catch (Exception e)
                 {
+                    ok = false;
                     Console.WriteLine("  scatter query failed: " + e.GetBaseException().Message);
                 }
                 var line = new LineD(point + direction * 150f, point - direction * 150f);
@@ -54,6 +57,7 @@ namespace SEOffline
                 bool hit = provider.Intersect(ref line, out start, out end);
                 Console.WriteLine("  line test, 150 m above to 150 m below: {0}, offsets {1:F3} .. {2:F3}", hit ? "may hit" : "miss", start, end);
             }
+            return ok;
         }
     }
 }

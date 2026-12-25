@@ -34,7 +34,7 @@ namespace SEOffline
                          .OrderBy(x => x.Id.TypeId.ToString()).ThenBy(x => x.Id.SubtypeName))
             {
                 string key = d.Id.TypeId.ToString().Replace("MyObjectBuilder_", "") + "/" + d.Id.SubtypeName;
-                sb.Append(n++ > 0 ? ", " : "").Append("\"").Append(key).Append("\": {\"max_output\": ").Append(F(d.MaxPowerOutput))
+                sb.Append(n++ > 0 ? ", " : "").Append(JsonText.Str(key)).Append(": {\"max_output\": ").Append(F(d.MaxPowerOutput))
                   .Append(", \"orientation\": [").Append(F(d.PanelOrientation.X)).Append(", ").Append(F(d.PanelOrientation.Y))
                   .Append(", ").Append(F(d.PanelOrientation.Z)).Append("], \"two_sided\": ").Append(d.IsTwoSided ? "true" : "false")
                   .Append(", \"offset\": ").Append(F(d.PanelOffset))

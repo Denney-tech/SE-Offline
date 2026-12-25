@@ -40,6 +40,7 @@ namespace SEOffline
     {
         static readonly CultureInfo C = CultureInfo.InvariantCulture;
         const int MaxDepth = 6;
+        const int BytesPerVertex = 8 * sizeof(float);
 
         public static int Run(string outDir, int lod, IList<string> filters, bool modOnly = false, bool items = false)
         {
@@ -86,7 +87,7 @@ namespace SEOffline
                             source = Lod(def.Model, lod);
                             bool aimed = def is MyLargeTurretBaseDefinition || def is MyLaserAntennaDefinition
                                          || def is MySearchlightDefinition;
-                            AddWithSubparts(w, def.Model, lod, Matrix.Identity, "", subparts, 0, aimed);
+                            AddWithSubparts(w, def.Model, lod, Matrix.Identity, "", subparts, 0, (sub, e) => failures.Add(Failure(key + " subpart " + sub, e)), aimed);
                         }
                         vertices = w.Vertices;
                         if (n++ > 0)
@@ -99,8 +100,9 @@ namespace SEOffline
                     }
                     catch (Exception e)
                     {
+                        Rewind(bin, vertices);
                         failed++;
-                        failures.Add("{\"key\": " + Str(key) + ", \"error\": " + Str(e.GetType().Name + ": " + e.Message) + "}");
+                        failures.Add(Failure(key, e));
                         Console.Error.WriteLine("model failed for " + key + ": " + e.GetType().Name + ": " + e.Message);
                     }
                 }
@@ -146,7 +148,9 @@ namespace SEOffline
                     }
                     catch (Exception e)
                     {
+                        Rewind(bin, vertices);
                         failed++;
+                        failures.Add(Failure("Model/" + model, e));
                         Console.Error.WriteLine("model failed for " + model + ": " + e.GetType().Name + ": " + e.Message);
                     }
                 }
@@ -190,8 +194,9 @@ namespace SEOffline
                         }
                         catch (Exception e)
                         {
+                            Rewind(bin, vertices);
                             failed++;
-                            failures.Add("{\"key\": " + Str(kv.Key) + ", \"error\": " + Str(e.GetType().Name + ": " + e.Message) + "}");
+                            failures.Add(Failure(kv.Key, e));
                             Console.Error.WriteLine("model failed for " + kv.Key + ": " + e.GetType().Name + ": " + e.Message);
                         }
                     }
@@ -208,6 +213,16 @@ namespace SEOffline
                 materials.Count, outDir, failed);
             // a model that fails (an old mod's missing file) is listed and the rest are kept: fail only with none written
             return n > 0 || failed == 0 ? 0 : 1;
+        }
+
+        static string Failure(string key, Exception e) => "{\"key\": " + Str(key) + ", \"error\": " + Str(e.GetType().Name + ": " + e.Message) + "}";
+
+        /// <summary>Drops what a failed model wrote: the next one starts at this vertex.</summary>
+        static void Rewind(BinaryWriter bin, long vertices)
+        {
+            bin.Flush();
+            bin.BaseStream.SetLength(vertices * BytesPerVertex);
+            bin.BaseStream.Position = vertices * BytesPerVertex;
         }
 
         /// <summary>The model file for a LOD: 0 the model itself, else its Nth LOD or its last.</summary>
@@ -235,7 +250,7 @@ namespace SEOffline
         }
 
         static void AddWithSubparts(Writer w, string model, int lod, Matrix transform, string path, List<string> subparts,
-            int depth, bool aimed = false)
+            int depth, Action<string, Exception> lost, bool aimed = false)
         {
             w.Add(MyModels.GetModelOnlyData(Lod(model, lod)), transform, path);
             if (depth >= MaxDepth)
@@ -255,10 +270,11 @@ namespace SEOffline
                 subparts.Add("{\"path\": " + Str(sub) + ", \"file\": " + Str(data.File) + ", \"matrix\": " + M(data.InitialTransform) + "}");
                 try
                 {
-                    AddWithSubparts(w, data.File, lod, data.InitialTransform * transform, sub, subparts, depth + 1, aimed);
+                    AddWithSubparts(w, data.File, lod, data.InitialTransform * transform, sub, subparts, depth + 1, lost, aimed);
                 }
                 catch (Exception e)
                 {
+                    lost(sub, e);
                     Console.Error.WriteLine("subpart " + sub + " of " + model + " failed: " + e.GetType().Name + ": " + e.Message);
                 }
             }
@@ -347,6 +363,6 @@ namespace SEOffline
         static string V(Vector3 v) => "[" + F(v.X) + ", " + F(v.Y) + ", " + F(v.Z) + "]";
         static string M(Matrix m) => "[" + string.Join(", ", new[] { m.M11, m.M12, m.M13, m.M14, m.M21, m.M22, m.M23, m.M24,
             m.M31, m.M32, m.M33, m.M34, m.M41, m.M42, m.M43, m.M44 }.Select(F)) + "]";
-        static string Str(string s) => "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+        static string Str(string s) => JsonText.Str(s);
     }
 }

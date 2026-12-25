@@ -34,7 +34,12 @@ namespace SEOffline
                 Quiet(b);
             var grid = (MyCubeGrid)MyEntities.CreateFromObjectBuilderNoinit(ob);
             grid.IsPreview = !physics;
-            grid.Init(ob);
+            try { grid.Init(ob); }
+            catch
+            {
+                Close(grid);                                      // (a half-made grid isn't left to a later request)
+                throw;
+            }
             return grid;
         }
 

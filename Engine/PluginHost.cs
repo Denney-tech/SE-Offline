@@ -72,10 +72,11 @@ namespace SEOffline
         /// voxel-read --probe "text": hands the loaded storage and the text to every loaded plugin
         /// that has a public static string OfflineProbe(object storage, string args), and prints
         /// what it returns. A plugin's own headless checks live in the plugin; this only calls them.
+        /// False when no plugin has one, or one threw.
         /// </summary>
         public static bool Probe(object storage, string text)
         {
-            bool any = false;
+            bool any = false, failed = false;
             foreach (var plugin in Loaded)
             {
                 var method = plugin.GetType().GetMethod("OfflineProbe", BindingFlags.Public | BindingFlags.Static, null, new[] { typeof(object), typeof(string) }, null);
@@ -88,12 +89,13 @@ namespace SEOffline
                 }
                 catch (Exception e)
                 {
+                    failed = true;
                     Console.Error.WriteLine("error: probe failed in {0}: {1}", plugin.GetType().FullName, e.GetBaseException());
                 }
             }
             if (!any)
                 Console.Error.WriteLine("error: no loaded plugin has a public static string OfflineProbe(object, string)");
-            return any;
+            return any && !failed;
         }
 
         private static Assembly Resolve(object sender, ResolveEventArgs args)

@@ -60,19 +60,18 @@ namespace SEOffline
 
             if (Probes.Count > 0)
             {
+                bool ran = true;
                 foreach (var probe in Probes)
-                    PluginHost.Probe(storage, probe);
-                return 0;
+                    ran &= PluginHost.Probe(storage, probe);
+                return ran ? 0 : 3;
             }
             if (ClipmapRead.Quality >= 0)
             {
-                ClipmapRead.Run(storage, repeat);
-                return 0;
+                return ClipmapRead.Run(storage, repeat) ? 0 : 3;
             }
             if (SurfacePoints.Count > 0)
             {
-                SurfaceProbe.Run(storage, SurfacePoints);
-                return 0;
+                return SurfaceProbe.Run(storage, SurfacePoints) ? 0 : 3;
             }
             if (SlicePath != null)
             {
@@ -81,9 +80,9 @@ namespace SEOffline
             }
             var span = region == null ? storage.Size : new Vector3I(region[3]);
             var first = region == null ? Vector3I.Zero : new Vector3I(region[0] >> lod, region[1] >> lod, region[2] >> lod);
-            var cells = new Vector3I(Math.Max(1, (span.X >> lod) / Chunk), Math.Max(1, (span.Y >> lod) / Chunk),
-                Math.Max(1, (span.Z >> lod) / Chunk));
-            int edge = Math.Min(Chunk, span.X >> lod);
+            var voxels = Vector3I.Max(span + ((1 << lod) - 1) >> lod, Vector3I.One);          // a part voxel counts
+            var end = first + voxels - 1;
+            var cells = (voxels + (Chunk - 1)) / Chunk;                                       // the last ones may be smaller
             if (region != null)
                 Console.WriteLine("region: {0} m cube at ({1}, {2}, {3})", region[3], region[0], region[1], region[2]);
             for (int pass = 1; pass <= repeat; pass++)
@@ -99,8 +98,8 @@ namespace SEOffline
                     var data = new MyStorageData();
                     for (int z = 0; z < cells.Z; z++)
                     {
-                        var min = first + new Vector3I(slab / cells.Y, slab % cells.Y, z) * edge;
-                        var max = min + new Vector3I(edge - 1);
+                        var min = first + new Vector3I(slab / cells.Y, slab % cells.Y, z) * Chunk;
+                        var max = Vector3I.Min(min + (Chunk - 1), end);
                         try
                         {
                             data.Resize(min, max);
@@ -109,14 +108,14 @@ namespace SEOffline
                             if ((flags & MyVoxelRequestFlags.EmptyData) != 0)
                                 continue;
                             long s = 0, p = 0, m = 0;
-                            int len = edge * edge * edge;
+                            int len = (max - min + 1).Size;
                             for (int i = 0; i < len; i++)
                             {
                                 byte c = data.Content(i);
                                 if (c >= 128) s++;
                                 if (c != 0 && c != 255) p++;
                             }
-                            if (p > 0 && Materials)
+                            if (s + p > 0 && Materials)
                             {
                                 // as the mesher does: a second read for material, content already in the buffer
                                 var mflags = MyVoxelRequestFlags.ConsiderContent;

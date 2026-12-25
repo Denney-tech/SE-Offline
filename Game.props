@@ -1,6 +1,7 @@
 <Project>
-  <!-- the installed game's assemblies: SEBin64 when the game lives elsewhere -->
+  <!-- the installed game's assemblies: SE_BIN64 (or the property SEBin64) when the game lives elsewhere -->
   <PropertyGroup>
+    <SEBin64 Condition="'$(SEBin64)' == ''">$(SE_BIN64)</SEBin64>
     <SEBin64 Condition="'$(SEBin64)' == ''">C:\Program Files (x86)\Steam\steamapps\common\SpaceEngineers\Bin64</SEBin64>
   </PropertyGroup>
   <ItemGroup>

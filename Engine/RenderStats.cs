@@ -63,6 +63,8 @@ namespace SEOffline
                 Console.Error.WriteLine("could not deserialize a ship blueprint from " + path);
                 return 1;
             }
+            ByType.Clear();                                       // (a report each, however many a process makes)
+            DistinctModels.Clear();
             var bp = defs.ShipBlueprints[0];
             var json = new StringBuilder();
             json.Append("{\n  \"blueprint\": ").Append(Str(bp.Id.SubtypeName)).Append(",\n  \"cell_sizes\": [")
@@ -327,6 +329,6 @@ namespace SEOffline
         /// <summary>GeometryStage2's batches at LOD0: one DrawIndexedInstanced per mesh part of each distinct model.</summary>
         private static int ModelBatches() => DistinctModels.Sum(m => Info(m).MeshParts);
 
-        private static string Str(string s) => "\"" + (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+        private static string Str(string s) => JsonText.Str(s);
     }
 }

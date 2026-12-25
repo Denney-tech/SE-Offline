@@ -125,8 +125,9 @@ SEOffline pb2xml IN.sbcB5 OUT.sbc               a binary blueprint or prefab fil
                                                   the game's own serializer (the SE generator's auto-convert)
 ```
 
-- **Exit codes:** 0 means ok, 1 means failure, 2 means a usage error, and 3 means the bake was
-  written but verification failed.
+- **Exit codes:** 0 means ok, 1 means failure, 2 means a usage error, and 3 means a check failed or
+  some answers are missing. After `bake`, 3 means the bake was written but failed verification; after `voxel-read`, that
+  reads, meshes or probes failed (it writes no bake).
 - **Build:** `dotnet build -c Release SEOffline.csproj` builds both. It targets net48 x64 and references the installed game's
   `Bin64` assemblies, which are resolved at runtime and never copied. Set `SE_BIN64` if the game
   lives elsewhere.
@@ -199,7 +200,8 @@ learned by reading the decompiled game. SEToolbox's licence forbids reusing its 
   - it reloads the output and checks there's no data provider;
   - solid/empty agreement at 20,000 random points per rock (≥ 99%);
   - material agreement (≥ 98%) and ore counts;
-  - every base block's position in the originals against the bake (fewer than 0.5% may change side).
+  - every base block's position in the originals against the bake (at most 0.5% of them, or 5 if that is more, may
+    change side).
   - It also reports which rocks actually touch the base.
 
 ## License

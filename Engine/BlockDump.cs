@@ -255,6 +255,6 @@ namespace SEOffline
         static string F(float f) => f.ToString("R", C);
         static string V(Vector3 v) => "[" + F(v.X) + ", " + F(v.Y) + ", " + F(v.Z) + "]";
         static string V(Vector3I v) => "[" + v.X + ", " + v.Y + ", " + v.Z + "]";
-        static string Str(string s) => "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+        static string Str(string s) => JsonText.Str(s);
     }
 }

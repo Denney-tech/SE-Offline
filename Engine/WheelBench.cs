@@ -28,7 +28,8 @@ namespace SEOffline
     ///   maxspeed V                      the grid's top speed (m/s)
     ///   chassis MASS HX HY HZ           its mass and the half extents its inertia is taken from (a box)
     ///   assist FORWARD DOWN             its thrust assist (N): forward push (aft thrusters) and downforce (thrust
-    ///                                   holding it to the ground); an "assisted" run drives with both at full
+    ///                                   holding it to the ground); an "assisted" run drives with both at full,
+    ///                                   the push only below maxspeed
     ///   gyro FORCE FACTOR               its gyros' ForceMagnitude summed, and the slowdown factor (MyFakes:
     ///                                   SLOWDOWN_FACTOR_TORQUE_MULTIPLIER_LARGE_SHIP 2, small 5): with no steering,
     ///                                   the gyro system brakes the chassis's turning (MyGridGyroSystem's
@@ -112,7 +113,7 @@ namespace SEOffline
                     Console.WriteLine("t {0,4:F2} s  y {1,6:F3} m  vy {2,7:F3} m/s", i / 60f, box.Position.Y, box.LinearVelocity.Y);
                 w.StepSimulation(Dt, false);
             }
-            return Math.Abs(box.Position.Y - 1f) < 0.15f ? 0 : 2;
+            return Math.Abs(box.Position.Y - 1f) < 0.15f ? 0 : 3;
         }
 
         class Wheel
@@ -242,10 +243,10 @@ namespace SEOffline
                     x.Body.ApplyAngularImpulse(axle * force);
                 }
                 Brake(rig, chassis);
-                if (assisted)                                     // the thrusters at full: forward (+z) and down
+                if (assisted)                                     // the thrusters at full: forward (+z) up to the grid's top speed, and down
                 {
                     Matrix cm = chassis.GetRigidBodyMatrix();
-                    chassis.ApplyLinearImpulse((Vector3.TransformNormal(Vector3.Backward, cm) * rig.AssistF
+                    chassis.ApplyLinearImpulse((Vector3.TransformNormal(Vector3.Backward, cm) * (speed < rig.MaxSpeed ? rig.AssistF : 0f)
                                                 - Vector3.TransformNormal(Vector3.Up, cm) * rig.AssistD) * Dt);
                 }
                 w.StepSimulation(Dt, false);
@@ -300,13 +301,15 @@ namespace SEOffline
             object load = null;
             if (!(bool)at["bottomed"])
             {
-                float lo = 1f, hi = 2f;
-                while (hi <= 1000f && !(bool)Settle(rig, hi)["bottomed"])
+                float lo = 1f, hi = 1f;
+                bool bottoms = false;
+                while (!bottoms && hi < 1000f)
                 {
                     lo = hi;
-                    hi *= 2f;
+                    hi = Math.Min(hi * 2f, 1000f);
+                    bottoms = (bool)Settle(rig, hi)["bottomed"];
                 }
-                if (hi <= 1000f)
+                if (bottoms)
                 {
                     for (int k = 0; k < 6; k++)
                     {

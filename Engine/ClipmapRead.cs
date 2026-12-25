@@ -39,18 +39,21 @@ namespace SEOffline
 
         private static readonly string[] Names = { "LOW", "NORMAL", "HIGH", "EXTREME" };
 
-        public static void Run(IMyStorage storage, int repeat)
+        /// <summary>False when a cell could not be meshed.</summary>
+        public static bool Run(IMyStorage storage, int repeat)
         {
             bool planet = storage.DataProvider is MyPlanetStorageProvider;
             var presets = planet ? MyVoxelClipmapSettingsPresets.PlanetSettings : MyVoxelClipmapSettingsPresets.NormalSettings;
             Console.WriteLine("camera ({0}, {1}, {2}); {3} presets", Camera.X, Camera.Y, Camera.Z, planet ? "planet" : "normal (asteroid)");
             int first = Quality == 4 ? 0 : Quality, last = Quality == 4 ? 3 : Quality;
+            bool ok = true;
             for (int q = first; q <= last; q++)
                 for (int pass = 1; pass <= repeat; pass++)
-                    RunOne(storage, presets[q], Names[q], pass);
+                    ok &= RunOne(storage, presets[q], Names[q], pass);
+            return ok;
         }
 
-        private static void RunOne(IMyStorage storage, MyVoxelClipmapSettings settings, string name, int pass)
+        private static bool RunOne(IMyStorage storage, MyVoxelClipmapSettings settings, string name, int pass)
         {
             int cellSize = 1 << settings.CellSizeLg2;
             var rings = Rings(storage, settings, out int[] ranges);
@@ -118,6 +121,7 @@ namespace SEOffline
                         lod, cellSize << lod, ranges[lod] == int.MaxValue ? "all" : ranges[lod] + " m", ringCells[lod], ringMixed[lod], ringMeshes[lod], ringTests[lod] / (double)Stopwatch.Frequency, ringTicks[lod] / (double)Stopwatch.Frequency);
             foreach (var e in errors)
                 Console.WriteLine("  EXCEPTION x{0}: {1}", e.Value, e.Key);
+            return errors.Count == 0;
         }
 
         /// <summary>The rings of a clipmap of the game's over this storage, and the range of each.</summary>

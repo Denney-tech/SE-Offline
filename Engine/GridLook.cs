@@ -28,8 +28,8 @@ namespace SEOffline
 
         void IMyRender.EnqueueMessage(MyRenderMessageBase message, bool limitMaxQueueSize)
         {
-            Heard?.Invoke(message);
-            message.Dispose();
+            try { Heard?.Invoke(message); }
+            finally { message.Dispose(); }
         }
     }
 
@@ -410,6 +410,6 @@ namespace SEOffline
         static string Pose(Matrix m) => string.Join(",", new[] { m.M11, m.M12, m.M13, m.M21, m.M22, m.M23, m.M31, m.M32, m.M33, m.M41, m.M42, m.M43 }.Select(F));
         static string Row(Vector3 v) => F(v.X) + "," + F(v.Y) + "," + F(v.Z);
         static string F(float f) => Math.Round(f, 5).ToString("R", C);
-        internal static string Str(string s) => "\"" + (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n").Replace("\r", "\\r").Replace("\t", "\\t") + "\"";
+        internal static string Str(string s) => JsonText.Str(s);
     }
 }

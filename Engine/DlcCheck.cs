@@ -60,8 +60,8 @@ namespace SEOffline
                 {
                     var d = dlcs[i];
                     bool owned = SteamApps.BIsDlcInstalled((AppId_t)d.AppId);
-                    sb.Append(i > 0 ? ", " : "").Append("{\"name\": \"").Append((d.Name ?? "").Replace("\"", "\\\""))
-                      .Append("\", \"app\": ").Append(d.AppId).Append(", \"owned\": ").Append(owned ? "true" : "false").Append("}");
+                    sb.Append(i > 0 ? ", " : "").Append("{\"name\": ").Append(JsonText.Str(d.Name))
+                      .Append(", \"app\": ").Append(d.AppId).Append(", \"owned\": ").Append(owned ? "true" : "false").Append("}");
                 }
                 sb.Append("]}");
             }

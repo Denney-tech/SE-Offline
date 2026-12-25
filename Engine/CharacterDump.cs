@@ -256,7 +256,7 @@ namespace SEOffline
             if (atSign > 0)
             {
                 double t;
-                if (!double.TryParse(spec.Substring(atSign + 1), NumberStyles.Float, C, out t))
+                if (!double.TryParse(spec.Substring(atSign + 1), NumberStyles.Float, C, out t) || double.IsNaN(t))
                 {
                     error = "the time after @ isn't a number";
                     return null;
@@ -324,34 +324,39 @@ namespace SEOffline
             layer.AddNode(node);
             layer.SetState("Clip");
             long start = offset;
-            foreach (var time in times)
+            try
             {
-                track.SetLocalTimeNormalized(clip.Duration > 0 ? (float)(time / clip.Duration) : 0f);
-                var data = new MyAnimationUpdateData
+                foreach (var time in times)
                 {
-                    DeltaTimeInSeconds = 0,
-                    DeltaTimeInSecondsForMainLayer = 0,
-                    CharacterBones = bones,
-                };
-                controller.Update(ref data);
-                var result = data.BonesResult;
-                if (result == null || result.Length != bones.Length)
-                {
-                    error = "the game's animation controller gave no pose";
-                    return null;
+                    track.SetLocalTimeNormalized(clip.Duration > 0 ? (float)(time / clip.Duration) : 0f);
+                    var data = new MyAnimationUpdateData
+                    {
+                        DeltaTimeInSeconds = 0,
+                        DeltaTimeInSecondsForMainLayer = 0,
+                        CharacterBones = bones,
+                    };
+                    controller.Update(ref data);
+                    var result = data.BonesResult;
+                    if (result == null || result.Length != bones.Length)
+                    {
+                        error = "the game's animation controller gave no pose";
+                        return null;
+                    }
+                    for (int i = 0; i < bones.Length; i++)
+                        bones[i].SetCompleteTransform(ref result[i].Translation, ref result[i].Rotation);
+                    MyCharacterBone.ComputeAbsoluteTransforms(sorted);
+                    foreach (var bone in bones)
+                        WriteMatrix(poses, bone.AbsoluteTransform);
+                    offset += bones.Length;
                 }
-                for (int i = 0; i < bones.Length; i++)
-                    bones[i].SetCompleteTransform(ref result[i].Translation, ref result[i].Rotation);
-                MyCharacterBone.ComputeAbsoluteTransforms(sorted);
-                foreach (var bone in bones)
-                    WriteMatrix(poses, bone.AbsoluteTransform);
-                offset += bones.Length;
             }
-
-            // back to the bind pose for the next clip and for the bones written to character.json
-            foreach (var bone in bones)
-                bone.SetCompleteBindTransform();
-            MyCharacterBone.ComputeAbsoluteTransforms(sorted);
+            finally
+            {
+                // back to the bind pose for the next clip and for the bones written to character.json
+                foreach (var bone in bones)
+                    bone.SetCompleteBindTransform();
+                MyCharacterBone.ComputeAbsoluteTransforms(sorted);
+            }
             return "{\"name\": " + Str(name) + ", \"source\": " + Str(path) + ", \"clip\": " + Str(clip.Name ?? "") + ", \"duration\": "
                    + F((float)clip.Duration) + ", \"times\": [" + string.Join(", ", times.Select(t => F((float)t))) + "], \"offset\": " + start + "}";
         }
@@ -414,6 +419,6 @@ namespace SEOffline
         static string F(float f) => f.ToString("R", C);
         static string M(Matrix m) => "[" + string.Join(", ", new[] { m.M11, m.M12, m.M13, m.M14, m.M21, m.M22, m.M23, m.M24,
             m.M31, m.M32, m.M33, m.M34, m.M41, m.M42, m.M43, m.M44 }.Select(F)) + "]";
-        static string Str(string s) => "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+        static string Str(string s) => JsonText.Str(s);
     }
 }

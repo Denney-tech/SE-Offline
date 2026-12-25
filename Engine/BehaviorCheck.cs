@@ -3,6 +3,9 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.Remoting.Messaging;
+using System.Runtime.Remoting.Proxies;
+using System.Runtime.Serialization;
 using Sandbox.Definitions;
 using Sandbox.Game;
 using Sandbox.Game.AI;
@@ -23,6 +26,21 @@ namespace SEOffline
     public static class BehaviorCheck
     {
         private const BindingFlags Instance = BindingFlags.Instance | BindingFlags.NonPublic;
+
+        /// <summary>A bot that answers for its actions and nothing else.</summary>
+        private sealed class BareBot : RealProxy
+        {
+            private readonly object m_actions;
+
+            public BareBot(Type actions) : base(typeof(IMyBot)) => m_actions = FormatterServices.GetUninitializedObject(actions);
+
+            public override IMessage Invoke(IMessage message)
+            {
+                var call = (IMethodCallMessage)message;
+                return call.MethodName == "get_BotActions" ? new ReturnMessage(m_actions, null, 0, call.LogicalCallContext, call)
+                    : new ReturnMessage(new NotSupportedException("a bare bot has no " + call.MethodName), call);
+            }
+        }
 
         public static int Run(string behaviorType, List<string> treeNames)
         {
@@ -47,12 +65,9 @@ namespace SEOffline
             var logicType = (Type)data.GetType().GetField("LogicType").GetValue(data);
             Console.WriteLine("  actions {0} ({1}), logic {2}", actionsType.FullName, actionsType.Assembly.GetName().Name, logicType?.FullName);
 
-            // The game's ActionCollection.CreateActionCollection, minus the bot it only uses for GetType().
-            var actions = (ActionCollection)Activator.CreateInstance(typeof(ActionCollection), true);
-            var extract = typeof(ActionCollection).GetMethod("ExtractAction", BindingFlags.Static | BindingFlags.NonPublic);
+            // the game builds the collection, for a bot that has these actions and nothing else
+            var actions = ActionCollection.CreateActionCollection((IMyBot)new BareBot(actionsType).GetTransparentProxy());
             var methods = actionsType.GetMethods(Instance);
-            foreach (var m in methods)
-                extract.Invoke(null, new object[] { actions, m });
 
             var bodies = methods.Select(m => m.GetCustomAttribute<MyBehaviorTreeActionAttribute>())
                 .Where(a => a != null && a.ActionType == MyBehaviorTreeActionType.BODY).Select(a => a.ActionName).Distinct().ToList();

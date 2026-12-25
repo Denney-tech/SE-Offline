@@ -98,6 +98,8 @@ namespace SEOffline
                 if (type == "MyObjectBuilder_VoxelMap")
                 {
                     string name = (string)e.Element("StorageName");
+                    if (!PlainName(name))
+                        throw new InvalidDataException("the save names a voxel file outside its folder: " + name);
                     VoxelMaps.Add(new VoxelMapInfo
                     {
                         StorageName = name,
@@ -122,6 +124,10 @@ namespace SEOffline
                 }
             }
         }
+
+        /// <summary>A name that stays in the folder it's looked up in: a save may come from anyone.</summary>
+        private static bool PlainName(string name) =>
+            !string.IsNullOrEmpty(name) && name != "." && name != ".." && name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0;
 
         private static Vector3D V3D(XElement e)
         {
@@ -156,7 +162,7 @@ namespace SEOffline
                     candidates.Add(Path.Combine(workshop, m.PublishedFileId.ToString()));
                     candidates.Add(Path.Combine(extracted, m.PublishedFileId.ToString()));
                 }
-                if (!string.IsNullOrEmpty(m.Name))
+                if (PlainName(m.Name))
                     candidates.Add(Path.Combine(appData, m.Name));
                 string found = candidates.FirstOrDefault(c => Directory.Exists(Path.Combine(c, "Data")));
                 yield return (m, found);

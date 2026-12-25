@@ -47,16 +47,16 @@ namespace SEOffline
             {
                 string key = def.Id.TypeId.ToString().Replace("MyObjectBuilder_", "") + "/" + def.Id.SubtypeName;
                 string live = "";
+                MyCubeGrid grid = null;
                 try
                 {
-                    var grid = GridScene.Single(def);
+                    grid = GridScene.Single(def);
                     var block = grid.CubeBlocks.First();
                     live = "\"seals\": {" + string.Join(", ", Seals(block)) + "}, \"upgrades\": [" + string.Join(", ", Upgrades(block)) + "], ";
                     string kind = def.SymmetryX + "," + def.SymmetryY + "," + def.SymmetryZ;
                     if (!mirrors.ContainsKey(kind))
                         mirrors[kind] = Mirror(def, grid);
                     live += "\"mirror\": " + Str(kind) + ", ";
-                    GridScene.Close(grid);
                 }
                 catch (Exception e)
                 {
@@ -64,6 +64,11 @@ namespace SEOffline
                     while (e.InnerException != null)
                         e = e.InnerException;
                     Console.Error.WriteLine("{0}: {1} {2}", key, e.GetType().Name, (e.StackTrace ?? "").Split('\n')[0].Trim());
+                }
+                finally
+                {
+                    if (grid != null)
+                        GridScene.Close(grid);
                 }
                 rows.Add(Str(key) + ": {" + live + "\"mount\": {" + string.Join(", ", Mount(def)) + "}, \"components\": ["
                     + string.Join(", ", (def.Components ?? new MyCubeBlockDefinition.Component[0]).Select(c => "[" + Str(c.Definition.Id.SubtypeName) + ", " + c.Count + "]"))
@@ -147,12 +152,6 @@ namespace SEOffline
             return "{" + string.Join(", ", planes) + "}";
         }
 
-        static string Str(string s)
-        {
-            var o = new StringBuilder("\"");
-            foreach (char c in s)
-                o.Append(c == '"' || c == '\\' ? "\\" + c : c < ' ' ? "\\u" + ((int)c).ToString("x4") : c.ToString());
-            return o.Append('"').ToString();
-        }
+        static string Str(string s) => JsonText.Str(s);
     }
 }

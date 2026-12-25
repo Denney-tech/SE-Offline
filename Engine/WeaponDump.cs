@@ -32,7 +32,7 @@ namespace SEOffline
     {
         static readonly CultureInfo C = CultureInfo.InvariantCulture;
         static string F(float v) => v.ToString("R", C);
-        static string S(string s) => "\"" + (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+        static string S(string s) => JsonText.Str(s);
         static string Key(MyDefinitionId id) => id.TypeId.ToString().Replace("MyObjectBuilder_", "") + "/" + id.SubtypeName;
 
         public static int Run(string outPath)

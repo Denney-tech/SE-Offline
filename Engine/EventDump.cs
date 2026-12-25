@@ -38,8 +38,8 @@ namespace SEOffline
             int n = 0;
             foreach (var kv in bySubtype)
             {
-                sb.Append(n++ > 0 ? ", " : "").Append("\"").Append(kv.Key).Append("\": {");
-                sb.Append(string.Join(", ", kv.Value.Select(x => "\"" + x.Key + "\": \"" + x.Value + "\""))).Append("}");
+                sb.Append(n++ > 0 ? ", " : "").Append(JsonText.Str(kv.Key)).Append(": {");
+                sb.Append(string.Join(", ", kv.Value.Select(x => JsonText.Str(x.Key.ToString()) + ": " + JsonText.Str(x.Value)))).Append("}");
             }
             sb.Append("}");
             File.WriteAllText(outPath, sb.ToString());
