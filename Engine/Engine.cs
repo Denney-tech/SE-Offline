@@ -150,6 +150,9 @@ namespace SEOffline
             LoadComponents(MySession.Static);
         }
 
+        /// <summary>The session components that have loaded once: some never do without a running game, which is no news.</summary>
+        static readonly HashSet<Type> s_loaded = new HashSet<Type>();
+
         static List<VRage.Game.Components.MySessionComponentBase> Components(MySession session)
         {
             var all = (System.Collections.IEnumerable)typeof(MySession).GetField("m_sessionComponents", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(session);
@@ -169,8 +172,17 @@ namespace SEOffline
                 .Invoke(session, new object[] { null });          // the game's default
             foreach (var c in Components(session))
             {
-                try { c.LoadData(); }
-                catch (Exception e) { Step("component " + c.GetType().Name + ": " + e.GetType().Name + " " + (e.StackTrace ?? "").Split('\n')[0].Trim()); }
+                try
+                {
+                    c.LoadData();
+                    s_loaded.Add(c.GetType());
+                }
+                catch (Exception e)
+                {
+                    Step("component " + c.GetType().Name + ": " + e.GetType().Name + " " + (e.StackTrace ?? "").Split('\n')[0].Trim());
+                    if (s_loaded.Contains(c.GetType()))
+                        Console.Error.WriteLine("the game's {0} didn't load again after a change of mods, so blocks that lean on it may not act as they did: {1}: {2}", c.GetType().Name, e.GetType().Name, e.Message);
+                }
             }
             session.GetComponent<Sandbox.Game.SessionComponents.Clipboard.MyClipboardComponent>()?.Init(null);     // projectors
             if (session.ScriptManager == null)                    // the screens' built-in scripts; a mod's own aren't compiled
