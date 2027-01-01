@@ -86,6 +86,8 @@ namespace SEOffline
         {
             if (string.IsNullOrEmpty(of) && (what == "click" || what == "shot"))
                 throw new StepException("it wants a name: " + what + ":...");
+            if (of != null && (what == "character" || (what == "close" && of != "all")))
+                throw new StepException(what == "close" ? "only close or close:all" : "it takes no name");
             switch (what)
             {
                 case "terminal":
