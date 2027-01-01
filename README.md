@@ -6,6 +6,7 @@ Tools that need the game's own answers call it rather than re-deriving them, amo
 - definitions, airtightness and per-face pressurization;
 - meshes, models and armour tiles;
 - blueprint loading and checks;
+- the game's menus and plugins' windows;
 - binary blueprint decoding;
 - voxel bakes.
 
@@ -111,6 +112,15 @@ SEOffline grid-look OUT.json FILE.sbc [--powered 0|1] [--mod DIR|ID]...
 SEOffline serve [--mod DIR|ID]...              the same with the engine kept up: one request a line on stdin,
                                                   "look<TAB>OUT.json<TAB>FILE.sbc<TAB>0|1", each answered by a line
                                                   "@ok ..." or "@error ..."; the end of stdin ends it
+SEOffline ui OUTDIR STEP... [--size WxH] [--character NAME] [--mod DIR|ID]... [--plugin DLL]...
+                                                  the game's menus and plugins' windows, as the game tells its
+                                                  renderer to draw them: live windows in the game's own screen
+                                                  manager, with a real player and character in an empty world.
+                                                  Steps, in order: terminal[:TAB], character (the Character
+                                                  screen), click:TEXT[#N] (a button by its text in the window on
+                                                  top), close[:all], shot:NAME (writes OUTDIR/NAME.json: sprites,
+                                                  texts and clips in pixels; UiLook.cs). Painting it is another
+                                                  program's job. The 3D scene behind a window isn't drawn
 SEOffline grid-probe FILE.sbc|all              does a blueprint (or every block in the game) load as live grids here
 SEOffline check-bp bp.sbc [-v] [--mod DIR|ID]... load a blueprint with the game's deserializer; check
                                                   definitions, mechanical links, toolbar/event references; with its

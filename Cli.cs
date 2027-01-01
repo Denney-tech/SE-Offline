@@ -201,6 +201,42 @@ namespace SEOffline
                     return 1;
                 return BotModelCheck.Run(args[1], args[2], models);
             }
+            if (args[0] == "ui")
+            {
+                // OUTDIR STEP... [--size WxH] [--character NAME] [--mod DIR|WORKSHOP_ID]... [--plugin DLL]...: menus and plugins' windows
+                var positional = new List<string>();
+                var modDirs = new List<string>();
+                var plugins = new List<string>();
+                var size = new Vector2I(1920, 1080);
+                string character = null;
+                for (int i = 1; i < args.Length; i++)
+                {
+                    if (args[i] == "--mod" && i + 1 < args.Length)
+                        modDirs.Add(args[++i]);
+                    else if (args[i] == "--plugin" && i + 1 < args.Length)
+                        plugins.Add(args[++i]);
+                    else if (args[i] == "--character" && i + 1 < args.Length)
+                        character = args[++i];
+                    else if (args[i] == "--size" && i + 1 < args.Length)
+                    {
+                        var wh = args[++i].Split('x');
+                        if (wh.Length != 2 || !int.TryParse(wh[0], out size.X) || !int.TryParse(wh[1], out size.Y) || size.X < 640 || size.Y < 480)
+                            return Usage();
+                    }
+                    else if (args[i].StartsWith("--"))
+                        return Usage();
+                    else
+                        positional.Add(args[i]);
+                }
+                if (positional.Count < 2)
+                    return Usage();
+                if (!StartEngine(null, true, modDirs))
+                    return 1;
+                Engine.CreateRealSession(GridLook.Settings());
+                if (!PluginHost.Load(plugins))
+                    return 1;
+                return UiLook.Run(positional[0], positional.Skip(1).ToList(), size, character);
+            }
             if (args[0] == "bt-check")
             {
                 // BEHAVIORTYPE [TREE...] [--mod DIR|WORKSHOP_ID]... [--plugin DLL]...: the bot factory and tree compatibility
@@ -484,6 +520,9 @@ namespace SEOffline
                 + "                       character model, as a mod script can, and check the bot spawn's model pick follows)\n"
                 + "  SEOffline bt-check BEHAVIORTYPE [TREE...] [--mod DIR|WORKSHOP_ID]... [--plugin DLL]...  (build the game's bot factory\n"
                 + "                       with plugins loaded, list a behaviour's actions, and check trees against them as a new bot does)\n"
+                + "  SEOffline ui OUTDIR STEP... [--size WxH] [--character NAME] [--mod DIR|WORKSHOP_ID]... [--plugin DLL]...\n"
+                + "                       (menus and plugins' windows as the game draws them; steps: terminal[:TAB], character,\n"
+                + "                       click:TEXT[#N], close[:all], shot:NAME)\n"
                 + "  SEOffline check-bp bp.sbc [-v] [--mod DIR|WORKSHOP_ID]...  (load a blueprint with the game's deserializer and\n"
                 + "                       check references; with its mods, their blocks are known)\n"
                 + "  SEOffline render-stats bp.sbc [--cells N,N...] [--out OUT.json] [--mod DIR|WORKSHOP_ID]...  (what SE1's renderer\n"
