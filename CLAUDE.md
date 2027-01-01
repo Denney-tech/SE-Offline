@@ -25,6 +25,8 @@ Program: `bin/Release/SEOffline.exe`. Log: `%TEMP%\SEOffline\SEOffline.log`. Pub
   through the game's animation controller with `--var` controller variables, so plugins' patches apply), `dump-armor`, `dump-seats [--mod --character]` (where and how a character sits in each seat block), `bot-model --mod` (Hired Hands' model swap), `bt-check --mod --plugin` (the bot factory's behaviour
   types and tree compatibility, with plugins loaded first), `dump-fuel`, `dlcs-owned` (the Steam user's DLCs, as the game asks; refused while the game runs), `dump-physics`, `dump-weapons`, `dump-solar`, `render-stats`, the voxel commands
   (`bake`, `flatten`, `probe`, `voxel-read`, `--clipmap`), `make-asteroid`, `diag SIZE...`. Each prints its usage.
+- **Menus and plugins' windows:** `ui OUTDIR STEP...` (`UiLook.cs`) opens live windows with a real player and writes what they draw;
+  SE UI Viewer (`~/Projects/SE-UI-Viewer`) paints it. No window of any plugin is named here: steps press buttons by their text.
 - **Live grids:** `grid-look`, `serve`, `grid-probe` and `dump-block-facts` load real grids in a real session
   (`Engine.CreateRealSession`, `GridScene`), so the game's block and grid systems can be asked directly. A `rooms`
   command (the game's gas system on a blueprint) is possible on top of this and is not built yet.

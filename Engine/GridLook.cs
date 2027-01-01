@@ -31,6 +31,8 @@ namespace SEOffline
             try { Heard?.Invoke(message); }
             finally { message.Dispose(); }
         }
+
+        Vector2 IMyRender.GetTextureSize(string name) => UiLook.TextureSize(name);
     }
 
     /// <summary>

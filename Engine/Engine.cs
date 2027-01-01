@@ -153,7 +153,7 @@ namespace SEOffline
         /// <summary>The session components that have loaded once: some never do without a running game, which is no news.</summary>
         static readonly HashSet<Type> s_loaded = new HashSet<Type>();
 
-        static List<VRage.Game.Components.MySessionComponentBase> Components(MySession session)
+        internal static List<VRage.Game.Components.MySessionComponentBase> Components(MySession session)
         {
             var all = (System.Collections.IEnumerable)typeof(MySession).GetField("m_sessionComponents", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(session);
             all.GetType().GetMethod("ApplyChanges").Invoke(all, null);
