@@ -284,7 +284,7 @@ namespace SEOffline
                 return Vector2.Zero;
             using (var r = new BinaryReader(File.OpenRead(path)))
             {
-                if (r.BaseStream.Length < 128 || r.ReadInt32() != 0x20534444)     // "DDS " and its header
+                if (r.BaseStream.Length < 128 || r.ReadInt32() != 0x20534444 || r.ReadInt32() != 124)     // "DDS ", then its header, which gives its own size first
                     return Vector2.Zero;
                 r.BaseStream.Position = 12;             // DDS_HEADER: height, then width
                 int h = r.ReadInt32();
